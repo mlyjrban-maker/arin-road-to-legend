@@ -32,8 +32,8 @@ button:active{background:#29425c;transform:scale(.97)}
 @media(pointer:coarse){
  #brand{top:14px}
  #sub{font-size:9px}
- #hint{top:83px;font-size:10px}
- #controls{top:14px;right:12px;gap:6px}
+ #hint{top:132px;font-size:10px;max-width:calc(100vw - 24px);white-space:normal;text-align:center}
+ #controls{top:68px;right:12px;gap:6px}
  #controls button{font-size:10px;padding:9px 8px}
  #speedbox{top:14px;left:12px;min-width:82px;padding:7px 9px}
  #speed{font-size:25px}
@@ -188,7 +188,8 @@ addBox(car,1.22,.11,.18,cabinDark,0,1.12,-.40);
 const steering=addMesh(car,new THREE.TorusGeometry(.16,.018,8,24),chromeMat,-.39,1.35,-.38);steering.rotation.y=Math.PI/2;
 car.position.set(0,0,0);
 const keys={};let speed=0,yaw=0,cameraMode=2,steer=0;
-// Orbit camera state: drag to inspect the car from every side and above.\nlet orbitYaw=0,orbitPitch=.28,orbitDistance=8.2,dragging=false,lastPointerX=0,lastPointerY=0;\nconst activePointers=new Map();let pinchStartDistance=0,pinchStartZoom=orbitDistance;
+// Orbit camera state: drag to inspect the car from every side and above.\nlet orbitYaw=0,orbitPitch=.28,orbitDistance=8.2,dragging=false,lastPointerX=0,lastPointerY=0;
+const activePointers=new Map();let pinchStartDistance=0,pinchStartZoom=orbitDistance;
 const maxSpeed=47,accel=22,friction=10,brake=36;
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='c')toggleCamera();});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
