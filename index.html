@@ -187,7 +187,8 @@ for(const side of [-1,1]){
 addBox(car,1.22,.11,.18,cabinDark,0,1.12,-.40);
 const steering=addMesh(car,new THREE.TorusGeometry(.16,.018,8,24),chromeMat,-.39,1.35,-.38);steering.rotation.y=Math.PI/2;
 car.position.set(0,0,0);
-const keys={};let speed=0,yaw=0,cameraMode=2,steer=0;\n// Orbit camera state: drag to inspect the car from every side and above.\nlet orbitYaw=0,orbitPitch=.28,orbitDistance=8.2,dragging=false,lastPointerX=0,lastPointerY=0;\nconst activePointers=new Map();let pinchStartDistance=0,pinchStartZoom=orbitDistance;
+const keys={};let speed=0,yaw=0,cameraMode=2,steer=0;
+// Orbit camera state: drag to inspect the car from every side and above.\nlet orbitYaw=0,orbitPitch=.28,orbitDistance=8.2,dragging=false,lastPointerX=0,lastPointerY=0;\nconst activePointers=new Map();let pinchStartDistance=0,pinchStartZoom=orbitDistance;
 const maxSpeed=47,accel=22,friction=10,brake=36;
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='c')toggleCamera();});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
