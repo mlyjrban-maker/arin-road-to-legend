@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ARIN: ROAD TO LEGEND — Prototype 0.5</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d;color:#fff;font-family:Tahoma,Arial,sans-serif;touch-action:none;overscroll-behavior:none} button,canvas,#hud{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#game{position:fixed;inset:0}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{position:absolute;top:14px;right:14px;background:rgba(8,13,20,.78);border:1px solid #536171;border-radius:12px;padding:12px 14px;backdrop-filter:blur(8px)}
+#brand{font-size:15px;font-weight:bold;letter-spacing:.4px}
+#sub{color:#b9c6d4;font-size:11px;margin-top:5px}
+#speedbox{position:absolute;top:14px;left:14px;min-width:112px;text-align:center;background:rgba(8,13,20,.82);border:1px solid #536171;border-radius:12px;padding:9px 14px}
+#speed{font-size:30px;font-weight:bold;font-variant-numeric:tabular-nums}
+#unit{color:#b9c6d4;font-size:11px}
+#brand{position:absolute;top:14px;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
+#hint{position:absolute;left:50%;transform:translateX(-50%);top:76px;background:rgba(8,13,20,.72);border-radius:10px;padding:9px 12px;color:#dce6ef;font-size:12px;white-space:nowrap}
+#controls{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:7px;pointer-events:auto}
+button{border:1px solid #718398;background:rgba(13,22,32,.9);color:white;border-radius:10px;padding:10px 12px;font-weight:bold}
+button:active{background:#29425c;transform:scale(.97)}
+#mobile{display:none;position:absolute;inset:0;pointer-events:none}
+#steering{position:absolute;bottom:18px;left:14px;display:flex;flex-direction:row;direction:ltr;gap:9px;pointer-events:auto}
+#pedals{position:absolute;bottom:18px;right:14px;display:flex;gap:9px;pointer-events:auto}
+#mobile button{width:62px;height:62px;font-size:22px;padding:5px;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#mobile button span{font-size:10px;font-weight:normal}
+#status{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;color:#dce6ef;background:rgba(8,13,20,.72);border-radius:8px;padding:7px 10px;font-size:10px;white-space:nowrap}
+@media(pointer:coarse){
+ #brand{top:14px}
+ #sub{font-size:9px}
+ #hint{top:83px;font-size:10px}
+ #controls{top:14px;right:12px;gap:6px}
+ #controls button{font-size:10px;padding:9px 8px}
+ #speedbox{top:14px;left:12px;min-width:82px;padding:7px 9px}
+ #speed{font-size:25px}
+ #mobile{display:block}
+ #status{bottom:91px}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="panel"><div id="brand">ARIN: ROAD TO LEGEND</div><div id="sub">SAN VEGA • WEB PROTOTYPE 0.5</div></div>
+ <div id="hint">حرکت: W A S D یا کلیدهای جهت‌دار | تغییر دوربین: C</div>
+ <div id="speedbox"><div id="speed">0</div><div id="unit">KM/H</div></div>
+ <div id="controls"><button id="cameraBtn">تغییر دوربین C</button><button id="resetBtn">بازنشانی خودرو</button></div>
+ <div id="mobile">
+  <div id="steering">
+   <button data-key="ArrowLeft">◀<span>چپ</span></button>
+   <button data-key="ArrowRight">▶<span>راست</span></button>
+  </div>
+  <div id="pedals">
+   <button data-key="ArrowUp">▲<span>گاز</span></button>
+   <button data-key="ArrowDown">▼<span>عقب</span></button>
+  </div>
+ </div>
+ <div id="status">PHANTOM • V8 • RWD</div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.getElementById('game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bb7ca);
+scene.fog=new THREE.Fog(0x9bb7ca,95,360);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,700);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x4b5148,2));
+const sun=new THREE.DirectionalLight(0xfff4df,3.8);
+sun.position.set(-45,85,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-120;sun.shadow.camera.right=120;sun.shadow.camera.top=120;sun.shadow.camera.bottom=-120;
+scene.add(sun);
+const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const asphalt=mat(0x30363c),concrete=mat(0x777e82),grass=mat(0x526d50);
+const glass= new THREE.MeshPhysicalMaterial({color:0x101d29,metalness:.35,roughness:.12,transparent:true,opacity:.88,clearcoat:1});
+const black=mat(0x080a0d,.42,.3),tire=mat(0x08090b,.88),chrome=mat(0xb8c3cc,.22,.9);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(700,700),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(30,520),asphalt);road.rotation.x=-Math.PI/2;road.position.y=-.08;road.receiveShadow=true;scene.add(road);
+const side1=new THREE.Mesh(new THREE.PlaneGeometry(7,520),concrete),side2=side1.clone();
+side1.rotation.x=side2.rotation.x=-Math.PI/2;side1.position.set(-18,-.07,0);side2.position.set(18,-.07,0);scene.add(side1,side2);
+for(let z=-245;z<260;z+=18){const line=new THREE.Mesh(new THREE.BoxGeometry(.22,.025,8),mat(0xe4dfc8));line.position.set(0,.01,z);scene.add(line);}
+for(let side of [-1,1])for(let z=-235;z<250;z+=24){
+ const w=10+Math.random()*12,h=12+Math.random()*42,d=10+Math.random()*12;
+ const building=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat([0x65727c,0x89949b,0x596a76,0xb0a99b][Math.floor(Math.random()*4)]));
+ building.position.set(side*(29+Math.random()*24),h/2-.1,z+Math.random()*8);building.castShadow=true;building.receiveShadow=true;scene.add(building);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.4,.5,d+.4),mat(0x414b54));roof.position.set(building.position.x,h-.1,building.position.z);scene.add(roof);
+ for(let y=5;y<h-2;y+=5){const band=new THREE.Mesh(new THREE.BoxGeometry(w+.03,.8,.05),mat(0x253b49,.3,.2));band.position.set(building.position.x,y,building.position.z+d/2+.03);scene.add(band);}
+}
+
+/* PHANTOM: redesigned classic American muscle-car body */
+const car=new THREE.Group();scene.add(car);
+const paint=new THREE.MeshPhysicalMaterial({color:0x202832,metalness:.38,roughness:.2,clearcoat:1,clearcoatRoughness:.07});
+const paintDark=new THREE.MeshStandardMaterial({color:0x10151c,metalness:.42,roughness:.25});
+const trim=mat(0x11161c,.35,.72),rubber=mat(0x090a0c,.92,0);
+const chromeMat=mat(0xb9c2c9,.18,.95);
+const red= new THREE.MeshStandardMaterial({color:0xc51d18,emissive:0x350300,roughness:.25});
+const headlamp=new THREE.MeshStandardMaterial({color:0xf7edcf,emissive:0x5b4b28,metalness:.2,roughness:.16});
+const addBox=(parent,w,h,d,material,x,y,z,bevel=false)=>{
+ const geo=new THREE.BoxGeometry(w,h,d);const mesh=new THREE.Mesh(geo,material);
+ mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+};
+// Long, low main body with a shaped side silhouette, extruded across the car width.
+const profile=new THREE.Shape();
+profile.moveTo(-2.38,.43);profile.lineTo(-2.32,.82);profile.quadraticCurveTo(-2.25,1.02,-1.92,1.05);
+profile.lineTo(-.95,1.08);profile.lineTo(-.55,1.04);profile.lineTo(.92,1.02);
+profile.quadraticCurveTo(1.55,1.0,1.92,.88);profile.lineTo(2.32,.78);
+profile.lineTo(2.38,.48);profile.quadraticCurveTo(2.25,.36,1.9,.36);
+profile.lineTo(-1.95,.36);profile.quadraticCurveTo(-2.3,.36,-2.38,.43);
+const bodyGeo=new THREE.ExtrudeGeometry(profile,{depth:1.82,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.055,bevelThickness:.045,curveSegments:8});
+bodyGeo.translate(0,0,-.91);
+const body=new THREE.Mesh(bodyGeo,paint);body.rotation.y=Math.PI/2;body.castShadow=true;body.receiveShadow=true;car.add(body);
+// Hood, rear deck and sculpted raised center section.
+addBox(car,1.76,.12,1.35,paint,0,1.105,-1.55);
+addBox(car,.52,.09,1.05,paintDark,0,1.19,-1.62);
+addBox(car,1.72,.1,.78,paint,0,1.04,1.78);
+addBox(car,1.86,.13,.16,trim,0,.91,-2.34);
+addBox(car,1.88,.13,.16,trim,0,.91,2.34);
+// Cabin: compact fastback greenhouse, sloped front and rear glass.
+const cabinShape=new THREE.Shape();
+cabinShape.moveTo(-.83,1.06);cabinShape.lineTo(-.55,1.78);cabinShape.quadraticCurveTo(-.48,1.87,-.3,1.88);
+cabinShape.lineTo(.58,1.82);cabinShape.quadraticCurveTo(.76,1.78,.84,1.57);
+cabinShape.lineTo(.98,1.06);cabinShape.closePath();
+const cabGeo=new THREE.ExtrudeGeometry(cabinShape,{depth:1.48,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.025,bevelThickness:.025});
+cabGeo.translate(0,0,-.74);
+const cab=new THREE.Mesh(cabGeo,new THREE.MeshStandardMaterial({color:0x101923,metalness:.48,roughness:.18}));cab.rotation.y=Math.PI/2;cab.castShadow=true;car.add(cab);
+// Dark glass panels on both sides and windshield highlights.
+for(const side of [-1,1]){
+ const sx=side*.755;
+ const sideGlass=addBox(car,.018,.48,1.05,glass,sx,1.49,.02);
+ sideGlass.rotation.z=side*-.08;
+ addBox(car,.045,.055,1.18,chromeMat,side*.89,1.12,.02);
+ // Door seams and handles.
+ for(const z of [-.7,.78])addBox(car,.012,.48,.018,trim,side*.918,.82,z);
+ addBox(car,.025,.035,.16,chromeMat,side*.93,1.0,.38);
+ // Side mirrors.
+ const mirrorStem=addBox(car,.16,.045,.045,chromeMat,side*.91,1.34,-.82);mirrorStem.rotation.z=side*.18;
+ const mirror=addBox(car,.18,.13,.22,paint,side*1.0,1.39,-.85);
+}
+// Roof cap and pillars.
+addBox(car,1.45,.09,1.02,paint,0,1.88,.03);
+for(const side of [-1,1]){
+ const pillar1=addBox(car,.07,.62,.09,paint,side*.72,1.48,-.52);pillar1.rotation.x=-.22;
+ const pillar2=addBox(car,.07,.55,.09,paint,side*.72,1.48,.65);pillar2.rotation.x=.25;
+}
+// Wide wheel arches and four detailed wheels.
+const wheels=[];
+for(const x of [-.99,.99])for(const z of [-1.48,1.48]){
+ const arch=new THREE.Mesh(new THREE.TorusGeometry(.56,.075,10,32,Math.PI),paintDark);
+ arch.rotation.z=Math.PI;arch.position.set(x,.59,z);car.add(arch);
+ const wheelGroup=new THREE.Group();wheelGroup.position.set(x,.56,z);car.add(wheelGroup);wheels.push(wheelGroup);
+ const tyreMesh=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.30,32),rubber);tyreMesh.rotation.z=Math.PI/2;tyreMesh.castShadow=true;wheelGroup.add(tyreMesh);
+ const rim=new THREE.Mesh(new THREE.CylinderGeometry(.335,.335,.315,32),chromeMat);rim.rotation.z=Math.PI/2;wheelGroup.add(rim);
+ const inset=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.325,32),paintDark);inset.rotation.z=Math.PI/2;wheelGroup.add(inset);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.34,24),chromeMat);hub.rotation.z=Math.PI/2;wheelGroup.add(hub);
+ // Five visible spokes on each wheel face.
+ for(let i=0;i<5;i++){
+  const a=i*Math.PI*2/5;
+  const spoke=addBox(wheelGroup,.035,.28,.045,chromeMat,0,Math.sin(a)*.16,Math.cos(a)*.16);
+  spoke.rotation.x=-a;
+ }
+}
+// Front grille, twin round lamps, bumper and rear details.
+addBox(car,1.02,.27,.045,paintDark,0,.79,-2.405);
+addBox(car,.82,.055,.05,chromeMat,0,.81,-2.44);
+for(const x of [-.72,.72]){
+ const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.055,24),headlamp);lamp.rotation.x=Math.PI/2;lamp.position.set(x,.91,-2.405);car.add(lamp);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.18,.025,8,24),chromeMat);ring.position.set(x,.91,-2.44);car.add(ring);
+ const tail=addBox(car,.55,.17,.055,red,x,.91,2.405);
+ addBox(car,.58,.055,.08,chromeMat,x,.77,2.43);
+}
+// Hood vents, front fender side vents, bumpers and exhaust tips.
+for(let i=0;i<4;i++)addBox(car,.035,.025,.42,chromeMat,-.24+i*.16,1.17,-1.66);
+for(const side of [-1,1]){
+ addBox(car,.035,.11,.34,chromeMat,side*1.02,.91,-.12);
+ addBox(car,.12,.1,.16,chromeMat,side*.72,.55,2.43);
+}
+addBox(car,1.9,.12,.12,chromeMat,0,.49,-2.4);
+addBox(car,1.9,.12,.12,chromeMat,0,.49,2.4);
+for(const x of [-.58,.58]){
+ const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.22,16),chromeMat);exhaust.rotation.x=Math.PI/2;exhaust.position.set(x,.43,2.43);car.add(exhaust);
+}
+// Subtle ground shadow catcher and car position.
+car.position.set(0,0,0);
+const keys={};let speed=0,yaw=0,cameraMode=2,steer=0;
+const maxSpeed=47,accel=22,friction=10,brake=36;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='c')toggleCamera();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function toggleCamera(){cameraMode=cameraMode===2?1:2;document.getElementById('status').textContent=cameraMode===1?'PHANTOM • نمای اول‌شخص':'PHANTOM • نمای سوم‌شخص';}
+document.getElementById('cameraBtn').onclick=toggleCamera;
+document.getElementById('resetBtn').onclick=()=>{car.position.set(0,0,0);yaw=0;speed=0;car.rotation.y=0;};
+document.querySelectorAll('[data-key]').forEach(b=>{
+ const k=b.dataset.key.toLowerCase();
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);keys[k]=true;});
+ for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>keys[k]=false);
+});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('selectstart',e=>e.preventDefault());
+document.addEventListener('dragstart',e=>e.preventDefault());
+document.addEventListener('touchstart',e=>{ if(e.target.closest('button')) e.preventDefault(); },{passive:false});
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ const forward=keys['w']||keys['arrowup'],backward=keys['s']||keys['arrowdown'];
+ const left=keys['a']||keys['arrowleft'],right=keys['d']||keys['arrowright'];
+ if(forward)speed=Math.min(maxSpeed,speed+accel*dt);
+ else if(backward)speed=Math.max(-13,speed-brake*dt);
+ else speed+=(speed>0?-1:1)*Math.min(Math.abs(speed),friction*dt);
+ steer=(left?1:0)-(right?1:0);
+ if(Math.abs(speed)>.4)yaw+=steer*dt*(.9+Math.min(Math.abs(speed)/32,.75))*Math.sign(speed);
+ car.rotation.y=yaw;
+ car.position.x-=Math.sin(yaw)*speed*dt;
+ car.position.z-=Math.cos(yaw)*speed*dt;
+ car.position.x=Math.max(-12,Math.min(12,car.position.x));
+ for(const wheel of wheels)wheel.rotation.x-=speed*dt/0.48;
+ if(cameraMode===2){
+  const offset=new THREE.Vector3(3.35,3.05,6.65).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+  camera.position.copy(car.position).add(offset);
+  camera.lookAt(car.position.x,0.95,car.position.z);
+ }else{
+  const eye=new THREE.Vector3(0,1.52,-.1).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+  camera.position.copy(car.position).add(eye);
+  const look=new THREE.Vector3(-Math.sin(yaw),1.35,-Math.cos(yaw));
+  camera.lookAt(car.position.clone().add(look));
+ }
+ document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6);
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body></html>
