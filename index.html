@@ -936,7 +936,7 @@ function updateExtras(dt,braking){
  windTime.value+=dt;frames++;fpsTime+=dt;
  if(fpsTime>=1){const fps=Math.round(frames/fpsTime);fpsEl.textContent=fps+' FPS';slow=fps<27?slow+1:0;if(slow===4)renderer.setPixelRatio(1);frames=0;fpsTime=0;}
  if(autoTime&&(timeClock+=dt)>50){timeClock=0;const n=Object.keys(TIMES);setTime(n[(n.indexOf(timeName)+1)%n.length]);}
- if(onFoot!==wasFoot){wasFoot=onFoot;stick.style.display=onFoot?'block':'none';mobileEl.style.display=onFoot?'none':(coarse?'block':'none');joy.id=null;joy.x=joy.y=0;knob.style.transform='';if(onFoot){footCam=walkYaw;hop=0;}walker.g.scale.y=.7;}
+ if(onFoot!==wasFoot){wasFoot=onFoot;joy.id=null;joy.x=joy.y=0;knob.style.transform='';if(onFoot){footCam=walkYaw;hop=0;}walker.g.scale.y=.7;}/* Keep exactly one control set visible: driving buttons in car, joystick on foot. */stick.style.display=onFoot?'block':'none';mobileEl.style.display=(!onFoot&&coarse)?'block':'none';
  walker.g.scale.y+=(1-walker.g.scale.y)*(1-Math.exp(-7*dt));
  if(onFoot){recoil=Math.max(0,recoil-dt*7);if(armed)walker.arms[1].rotation.x=1.52+recoil*.3;const br=1+Math.sin(idleT*2.4)*.014;walker.torso.scale.set(br,1,br);
   walker.g.position.y=heightAt(walker.g.position.x,walker.g.position.z)+Math.sin(idleT*2.2)*.008;}
