@@ -21,7 +21,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d;col
 #controls{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:7px;pointer-events:auto}
 button{border:1px solid #718398;background:rgba(13,22,32,.9);color:white;border-radius:10px;padding:10px 12px;font-weight:bold}
 button:active{background:#29425c;transform:scale(.97)}
-#mobile{display:none;position:absolute;inset:0;pointer-events:none}
+#mobile{display:none;position:absolute;inset:0;pointer-events:none}#mobile[hidden],#footStick[hidden]{display:none!important}
 #steering{position:absolute;bottom:18px;left:14px;width:133px;height:62px;display:block;direction:ltr;pointer-events:auto}
 #steering button[data-key="ArrowLeft"]{position:absolute;left:0;top:0}
 #steering button[data-key="ArrowRight"]{position:absolute;right:0;top:0}
@@ -760,7 +760,7 @@ const el=(tag,css,parent,text)=>{const e=document.createElement(tag);e.style.css
 const hud=document.getElementById('hud'),coarse=matchMedia('(pointer:coarse)').matches;
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* --- joystick and on-foot control --- */
-const stick=el('div','position:absolute;left:18px;bottom:22px;width:126px;height:126px;border-radius:50%;background:rgba(13,22,32,.45);border:2px solid rgba(255,255,255,.35);touch-action:none;pointer-events:auto;display:none',hud);
+const stick=el('div','position:absolute;left:18px;bottom:22px;width:126px;height:126px;border-radius:50%;background:rgba(13,22,32,.45);border:2px solid rgba(255,255,255,.35);touch-action:none;pointer-events:auto',hud);stick.id='footStick';stick.hidden=true;
 const knob=el('div','position:absolute;left:38px;top:38px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.7)',stick);
 const joy={x:0,y:0,id:null};
 function joyMove(e){const r=stick.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);
@@ -936,7 +936,7 @@ function updateExtras(dt,braking){
  windTime.value+=dt;frames++;fpsTime+=dt;
  if(fpsTime>=1){const fps=Math.round(frames/fpsTime);fpsEl.textContent=fps+' FPS';slow=fps<27?slow+1:0;if(slow===4)renderer.setPixelRatio(1);frames=0;fpsTime=0;}
  if(autoTime&&(timeClock+=dt)>50){timeClock=0;const n=Object.keys(TIMES);setTime(n[(n.indexOf(timeName)+1)%n.length]);}
- if(onFoot!==wasFoot){wasFoot=onFoot;joy.id=null;joy.x=joy.y=0;knob.style.transform='';if(onFoot){footCam=walkYaw;hop=0;}walker.g.scale.y=.7;}/* Keep exactly one control set visible: driving buttons in car, joystick on foot. */stick.style.display=onFoot?'block':'none';mobileEl.style.display=(!onFoot&&coarse)?'block':'none';
+ if(onFoot!==wasFoot){wasFoot=onFoot;joy.id=null;joy.x=joy.y=0;knob.style.transform='';if(onFoot){footCam=walkYaw;hop=0;}walker.g.scale.y=.7;}/* Hard-toggle the two control layers so they can never overlap. */stick.hidden=!(onFoot&&coarse);mobileEl.hidden=onFoot||!coarse;
  walker.g.scale.y+=(1-walker.g.scale.y)*(1-Math.exp(-7*dt));
  if(onFoot){recoil=Math.max(0,recoil-dt*7);if(armed)walker.arms[1].rotation.x=1.52+recoil*.3;const br=1+Math.sin(idleT*2.4)*.014;walker.torso.scale.set(br,1,br);
   walker.g.position.y=heightAt(walker.g.position.x,walker.g.position.z)+Math.sin(idleT*2.2)*.008;}
